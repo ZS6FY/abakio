@@ -16,6 +16,7 @@ import { mount, setPlaying, formatSeconds, esc } from '../../ui/dom.js';
 import { renderLearnerMenu } from '../../ui/learner-menu.js';
 import { renderSetup } from './setup.js';
 import { showPauseBar, clearPauseBar } from '../../ui/pause-bar.js';
+import { createKeypad } from '../../ui/keypad.js';
 import {
   buildPool, buildRound, buildLearnRound, randomFact, withTurn, factKey
 } from '../tables/questions.js';
@@ -36,6 +37,8 @@ export function renderPlay(profileId, settings, mod) {
   const isTimed = settings.mode === 'game' && !isStreak;
 
   const turn = settings.turnaround;
+  // Antwoord: 'choose' – pick one of 4 options; 'typed' – type it on the keypad.
+  const typed = settings.answer === 'typed';
   const pool = buildPool(settings.tables, settings.op);
   let round;
   if (isLearn) {
@@ -72,6 +75,7 @@ export function renderPlay(profileId, settings, mod) {
       <div class="feedback" id="feedback"></div>
       <div class="pause-slot" id="pause"></div>
       <div class="answers" id="answers"></div>
+      <div class="keypad-slot" id="keypad"></div>
       <button type="button" class="btn btn-primary" id="next" hidden data-i18n="play.next"></button>
     </section>`);
 
@@ -88,9 +92,16 @@ export function renderPlay(profileId, settings, mod) {
     timerId = setInterval(() => { el('timer').textContent = formatSeconds(elapsed()); }, 100);
   }
 
+  // Typed digits appear where the ? is (in Ontbrekende getalle it can be anywhere in the sum).
+  const showTyped = (value) => { el('question').textContent = q.display.replace('?', value || '?'); };
+  const keypad = typed
+    ? createKeypad(el('keypad'), { maxDigits: 3, onChange: showTyped, onSubmit: (value) => answer(value, null) })
+    : null;
+
   onLeave(() => {
     clearInterval(timerId);
     clearTimeout(pending);
+    keypad?.dispose();
   });
 
   const later = (fn, ms) => { pending = setTimeout(fn, ms); };
@@ -110,26 +121,36 @@ export function renderPlay(profileId, settings, mod) {
     el('feedback').textContent = note;
     el('next').hidden = true;
     clearPauseBar(el('pause'));
-    el('answers').innerHTML = q.options
-      .map((n) => `<button type="button" class="ans" data-value="${n}">${n}</button>`)
-      .join('');
-    el('answers').querySelectorAll('.ans').forEach((btn) =>
-      btn.addEventListener('click', () => answer(Number(btn.dataset.value), btn)));
+    if (typed) {
+      keypad.reset(); // also shows the sum with its ?
+    } else {
+      el('answers').innerHTML = q.options
+        .map((n) => `<button type="button" class="ans" data-value="${n}">${n}</button>`)
+        .join('');
+      el('answers').querySelectorAll('.ans').forEach((btn) =>
+        btn.addEventListener('click', () => answer(Number(btn.dataset.value), btn)));
+    }
 
     showProgress();
     qStart = performance.now();
   }
 
+  // btn is the tapped option, or null for a typed answer.
   function answer(value, btn) {
     if (locked) return;
     locked = true;
+    keypad?.lock();
 
     const ok = value === q.answer;
-    recordAnswer(profileId, q.key, ok, performance.now() - qStart);
+    recordAnswer(profileId, q.key, ok, performance.now() - qStart, typed ? 'typed' : 'choose');
 
-    btn.classList.add(ok ? 'ok' : 'bad');
-    if (!ok) {
-      el('answers').querySelector(`[data-value="${q.answer}"]`).classList.add('ok');
+    if (btn) {
+      btn.classList.add(ok ? 'ok' : 'bad');
+      if (!ok) el('answers').querySelector(`[data-value="${q.answer}"]`).classList.add('ok');
+    } else if (ok) {
+      // Typed and right: the finished sum turns green, as the right option would.
+      el('question').textContent = q.full;
+      el('question').classList.add('reveal');
     }
 
     if (ok) {
@@ -156,8 +177,10 @@ export function renderPlay(profileId, settings, mod) {
       showPauseBar(el('pause'), MISTAKE_PAUSE_MS);
       later(() => { resumeClock(); next(); }, MISTAKE_PAUSE_MS);
     } else {
-      // Unlimited round ends on the first mistake.
-      el('feedback').textContent = t('results.oops', { a: q.answer });
+      // Unlimited round ends on the first mistake. Typed: there is no right option to light up,
+      // so show the full sum instead.
+      if (typed) showCorrectSum(t('results.oops', { a: q.answer }));
+      else el('feedback').textContent = t('results.oops', { a: q.answer });
       later(finish, 1500);
     }
   }
@@ -185,6 +208,7 @@ export function renderPlay(profileId, settings, mod) {
 
   function finish() {
     clearInterval(timerId);
+    keypad?.dispose(); // the results screen is drawn directly, so this screen's onLeave won't run
     renderResults(profileId, settings, mod, {
       correct, wrong, streak, total: elapsed(), isLearn, isTimed, isStreak
     });
@@ -198,9 +222,12 @@ export function renderPlay(profileId, settings, mod) {
   ask();
 }
 
+// Typed records get "|typed" on the end, so they stay apart from tapped ones; a key
+// without it is a Kies record (all records from before the answer setting are).
 function bestKey(s, mod) {
   if (mod.bestKey) return mod.bestKey(s);
-  return `${mod.id}|${s.mode}|${s.op}|${s.count}|${s.turnaround ? 'turn' : 'fixed'}|${s.tables.join(',')}`;
+  const base = `${mod.id}|${s.mode}|${s.op}|${s.count}|${s.turnaround ? 'turn' : 'fixed'}|${s.tables.join(',')}`;
+  return s.answer === 'typed' ? `${base}|typed` : base;
 }
 
 // Shared results screen. Modules with their own play/setup screens pass them

@@ -5,7 +5,7 @@ import { t, currentLang } from '../core/i18n.js';
 import { go } from '../core/router.js';
 import { mount, esc, setPlaying, formatSeconds } from './dom.js';
 import { renderLearnerMenu } from './learner-menu.js';
-import { BADGES, MASTER_ICON, getEarned, badgeName } from '../modules/practice/badges.js';
+import { BADGES, TYPED_BADGES, MASTER_ICON, getEarned, badgeName, baseId } from '../modules/practice/badges.js';
 
 const MODULES = [
   { id: 'make', title: 'make.title' },
@@ -19,12 +19,14 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+// A Tik self badge shows the name and how-text of its Kies badge; its group heading says "Tik self".
 function badgeCard(b, earnedOn) {
-  const note = earnedOn ? t('trophy.earned', { d: formatDate(earnedOn) }) : t(`badges.${b.id}.how`);
+  const id = baseId(b.id);
+  const note = earnedOn ? t('trophy.earned', { d: formatDate(earnedOn) }) : t(`badges.${id}.how`);
   return `
     <div class="badge${earnedOn ? ' earned' : ''}">
       <span class="badge-icon">${b.icon}</span>
-      <span class="badge-name">${esc(badgeName(b.id))}</span>
+      <span class="badge-name">${esc(badgeName(id))}</span>
       <small>${esc(note)}</small>
     </div>`;
 }
@@ -84,32 +86,42 @@ function recordRows(profileId, moduleId) {
 
   return Object.entries(best)
     .map(([key, value]) => ({ parts: key.split('|'), value }))
-    .filter(({ parts }) => parts[0] === moduleId && parts.length === 6)
+    .filter(({ parts }) => parts[0] === moduleId && (parts.length === 6 || (parts.length === 7 && parts[6] === 'typed')))
     .sort((x, y) => x.parts.join('|').localeCompare(y.parts.join('|')))
     .map(({ parts, value }) => {
-      const [, , op, count, turn, tables] = parts;
+      const [, , op, count, turn, tables, answer] = parts;
       const isStreak = count === 'inf';
       const what = moduleId === 'make' ? makeWhat(parts) : [
         isStreak ? t('rec.unlimited') : t('rec.questions', { n: count }),
         opLabel[op] ?? op,
         tables.split(',').map((n) => `×${n}`).join(' '),
-        turn === 'turn' ? t('tables.turn') : ''
+        turn === 'turn' ? t('tables.turn') : '',
+        t(answer === 'typed' ? 'tables.answerTyped' : 'tables.answerChoose') // keys without it are Kies
       ].filter(Boolean).join(' · ');
       const score = isStreak ? t('rec.inRow', { n: value }) : formatSeconds(value);
       return `<div class="record-row"><span>${esc(what)}</span><strong>${esc(score)}</strong></div>`;
     });
 }
 
+// The 12 Tafelmeester badges; prefix '' for Kies, 'typed.' for Tik self.
+function mastersHtml(earned, prefix) {
+  return `<h4 data-i18n="trophy.masters"></h4>
+    <small class="hint" data-i18n="trophy.mastersHow"></small>
+    <div class="masters">${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `
+      <div class="master${earned[`${prefix}master${n}`] ? ' earned' : ''}" title="${esc(badgeName(`master${n}`))}">
+        <span>${MASTER_ICON}</span><small>×${n}</small>
+      </div>`).join('')}</div>`;
+}
+
 function moduleSection(profileId, mod, earned) {
   const badges = BADGES[mod.id].map((b) => badgeCard(b, earned[b.id])).join('');
+  const masters = mod.id === 'tables' ? mastersHtml(earned, '') : '';
 
-  const masters = mod.id === 'tables'
-    ? `<h4 data-i18n="trophy.masters"></h4>
-       <small class="hint" data-i18n="trophy.mastersHow"></small>
-       <div class="masters">${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `
-         <div class="master${earned[`master${n}`] ? ' earned' : ''}" title="${esc(badgeName(`master${n}`))}">
-           <span>${MASTER_ICON}</span><small>×${n}</small>
-         </div>`).join('')}</div>`
+  // Tik self: its own group, only for the modules with an answer setting.
+  const typed = TYPED_BADGES[mod.id]
+    ? `<h4 data-i18n="trophy.typedBadges"></h4>
+       <div class="badges">${TYPED_BADGES[mod.id].map((b) => badgeCard(b, earned[b.id])).join('')}</div>
+       ${mod.id === 'tables' ? mastersHtml(earned, 'typed.') : ''}`
     : '';
 
   const records = recordRows(profileId, mod.id);
@@ -120,6 +132,7 @@ function moduleSection(profileId, mod, earned) {
       <h4 data-i18n="trophy.badges"></h4>
       <div class="badges">${badges}</div>
       ${masters}
+      ${typed}
       <h4 data-i18n="trophy.records"></h4>
       <div class="records">
         ${records.length ? records.join('') : `<p class="empty" data-i18n="trophy.${mod.id === 'make24' ? 'noRecordsChallenge' : 'noRecords'}"></p>`}

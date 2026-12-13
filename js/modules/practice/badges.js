@@ -58,6 +58,17 @@ export const BADGES = {
   ]
 };
 
+// Tik self (typed answers) has its own copy of the tables and missing-number badges, with the
+// same limits for now. Its ids put "typed." after the module prefix: "typed.streak10",
+// "typed.master7", "missing.typed.speedy". Names and icons come from the Kies badge.
+export const typedId = (id) => (id.includes('.') ? id.replace('.', '.typed.') : `typed.${id}`);
+export const baseId = (id) => id.replace('typed.', '');
+const isTyped = (id) => id !== baseId(id);
+export const TYPED_BADGES = {
+  tables: BADGES.tables.map((b) => ({ ...b, id: typedId(b.id) })),
+  missing: BADGES.missing.map((b) => ({ ...b, id: typedId(b.id) }))
+};
+
 export const MASTER_ICON = '🏅';
 const TABLES_SPEEDY_MS = 60000;
 const MISSING_SPEEDY_MS = 75000; // missing numbers take a little longer to read
@@ -69,11 +80,13 @@ export function getEarned(profileId) {
 }
 
 export function badgeName(id) {
+  if (isTyped(id)) return t('badges.typed', { name: badgeName(baseId(id)) });
   if (id.startsWith('master')) return t('badges.master.name', { n: id.slice(6) });
   return t(`badges.${id}.name`);
 }
 
 export function badgeIcon(id) {
+  if (isTyped(id)) return badgeIcon(baseId(id));
   if (id.startsWith('master')) return MASTER_ICON;
   const all = Object.values(BADGES).flat();
   return all.find((b) => b.id === id)?.icon ?? '🏆';
@@ -149,8 +162,12 @@ function award(profileId, rule) {
 }
 
 // Check a finished round and award any new badges. Returns the new badge ids.
+// A typed round (s.answer === 'typed') earns the Tik self version of each badge.
 export function awardBadges(profileId, moduleId, s, r) {
-  return award(profileId, (give) => RULES[moduleId]?.(give, s, r));
+  return award(profileId, (give) => {
+    const giveFor = s.answer === 'typed' ? (id) => give(typedId(id)) : give;
+    RULES[moduleId]?.(giveFor, s, r);
+  });
 }
 
 // Maak 24 gives its badges card by card, so nothing is lost when a round is left early

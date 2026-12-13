@@ -52,7 +52,10 @@
     "off": "Off",
     "order": "Order",
     "inOrder": "In order",
-    "shuffled": "Shuffled"
+    "shuffled": "Shuffled",
+    "answer": "Answer",
+    "answerChoose": "Choose",
+    "answerTyped": "Type it"
   },
   "play": {
     "next": "Next",
@@ -91,7 +94,8 @@
     "records": "Records",
     "noRecords": "No records yet. Play a round in Play mode (against the clock or ∞) to set your first record.",
     "earned": "Earned {d}",
-    "noRecordsChallenge": "No records yet. Play a Challenge round to set your first record."
+    "noRecordsChallenge": "No records yet. Play a Challenge round to set your first record.",
+    "typedBadges": "Badges: Type it"
   },
   "rec": {
     "unlimited": "Unlimited",
@@ -263,7 +267,8 @@
         "name": "Lightning 24",
         "how": "Solve a three-dot card in under 30 seconds (Challenge)"
       }
-    }
+    },
+    "typed": "{name} (Type it)"
   },
   "remove": {
     "title": "Remove a learner",
@@ -295,7 +300,8 @@
     "make24Level": "Every card has one, two or three dots in the corners.\nOne dot: the easiest cards.\nTwo dots: a bit harder.\nThree dots: the hardest cards. Here it often helps to divide (÷) or to work with big numbers.\nRandom: every card gets a random level, with an equal chance of one, two or three dots. Records for Random are kept separately.",
     "make24Big": "No: the numbers on the card are from 1 to 9.\nYes: the card can also have numbers up to 20, always with at least one number bigger than 9. That is harder.\nThe first time you choose Yes, it takes a moment to shuffle the cards.",
     "make24Mode": "Free play: no clock. Take your time. You can tap 'Show me' for help, and a card you skip comes back later.\nChallenge: the clock only runs while you can see a card. There is no 'Show me'. If you skip a card, you get a new card, but {n} seconds are added to your time. Try to beat your records!\nPlay together: 2 to 4 players on one device. Each player chooses a corner. Whoever presses first builds the answer and wins the card if it is right. A game is {cards} cards; nothing is saved.",
-    "make24Count": "5 or 10: the round ends when you have solved that many cards. Your total time counts.\n∞: keep going as long as you don't skip a card. The first time you skip, the round ends. How many cards can you solve in a row? There are badges for 5, 10, 25 and 50!"
+    "make24Count": "5 or 10: the round ends when you have solved that many cards. Your total time counts.\n∞: keep going as long as you don't skip a card. The first time you skip, the round ends. How many cards can you solve in a row? There are badges for 5, 10, 25 and 50!",
+    "answer": "Choose: pick the answer from four numbers.\nType it: type the answer on the keypad and press ✓. On a computer the keyboard's digits, Backspace and Enter work too.\nType it is harder, because you have to remember the answer yourself. That is why Type it has its own records and badges."
   },
   "help": {
     "link": "How does it work?",
@@ -430,5 +436,9 @@
       "continue": "Continue",
       "cancel": "Cancel"
     }
+  },
+  "keypad": {
+    "del": "Delete",
+    "ok": "Done"
   }
 }

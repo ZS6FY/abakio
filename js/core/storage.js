@@ -69,13 +69,17 @@ export function removeProfile(id) {
 // For every fact a learner answers (e.g. "7x8" or "56/7") we keep how often
 // it was right, how often wrong, and the last answer time. This will feed
 // the revision pool later (wrong or slow facts come back more often).
+// Answers chosen from 4 options (mode 'choose') go in r / w / ms; typed answers
+// (mode 'typed') in tr / tw / tms, because typing is the more honest signal.
+// Older data has no mode and counts as 'choose'.
 
-export function recordAnswer(profileId, factKey, correct, ms) {
+export function recordAnswer(profileId, factKey, correct, ms, mode = 'choose') {
   const key = `stats.${profileId}`;
   const stats = load(key, {});
   const s = stats[factKey] || { r: 0, w: 0, ms: 0 };
-  if (correct) s.r += 1; else s.w += 1;
-  s.ms = Math.round(ms);
+  const [r, w, time] = mode === 'typed' ? ['tr', 'tw', 'tms'] : ['r', 'w', 'ms'];
+  if (correct) s[r] = (s[r] ?? 0) + 1; else s[w] = (s[w] ?? 0) + 1;
+  s[time] = Math.round(ms);
   stats[factKey] = s;
   save(key, stats);
 }

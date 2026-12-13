@@ -17,7 +17,8 @@ export function renderHelp(profileId, mod) {
     ['tables.op', 'info.op'],
     ['tables.which', 'info.which'],
     ['tables.turn', mod.turnInfo],
-    ['tables.count', 'info.count']
+    ['tables.count', 'info.count'],
+    ['tables.answer', 'info.answer']
   ];
 
   const paras = (key) => t(key, mod.helpVars ?? {}).split('\n').map((p) => `<p>${esc(p)}</p>`).join('');

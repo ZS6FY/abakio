@@ -1,5 +1,5 @@
 // Shared setup screen for the table-based modules (Maaltafels, Ontbrekende getalle):
-// choose mode, order, operation, tables, Draai om and round size.
+// choose mode, order, operation, tables, Draai om, round size and how to answer.
 // `mod` is the module's config (see tables/module.js and missing/module.js).
 
 import { getProfile, load, save } from '../../core/storage.js';
@@ -10,7 +10,7 @@ import { renderPlay } from './play.js';
 import { infoTag, infoCard, wireInfo } from '../../ui/info.js';
 import { renderHelp } from './help.js';
 
-const DEFAULTS = { mode: 'learn', learnOrder: 'order', op: 'mul', tables: [2, 3, 4, 5], count: 10 };
+const DEFAULTS = { mode: 'learn', learnOrder: 'order', op: 'mul', tables: [2, 3, 4, 5], count: 10, answer: 'choose' };
 
 // Turnaround ("Draai om") starts off for Gr 1–3 and on for Gr 4+,
 // matching when the curriculum teaches commutative pairs with the tables.
@@ -112,6 +112,15 @@ export function renderSetup(profileId, mod) {
       </div>
 
 
+      <div class="field">
+        <span class="field-label"><span data-i18n="tables.answer"></span>${infoTag('answer')}</span>
+        ${infoCard('answer', 'info.answer')}
+        <div class="seg">${seg('answer', [
+          ['choose', 'tables.answerChoose'],
+          ['typed', 'tables.answerTyped']
+        ])}</div>
+      </div>
+
       <p class="error" id="error" hidden data-i18n="tables.pickOne"></p>
       <button type="button" class="btn btn-primary" id="start" data-i18n="tables.start"></button>
     </section>`);
@@ -135,6 +144,8 @@ export function renderSetup(profileId, mod) {
     app.querySelector('#order-field').hidden = s.mode !== 'learn';
     app.querySelectorAll('[data-order]').forEach((b) =>
       b.classList.toggle('on', b.dataset.order === s.learnOrder));
+    app.querySelectorAll('[data-answer]').forEach((b) =>
+      b.classList.toggle('on', b.dataset.answer === s.answer));
     app.querySelector('#error').hidden = true;
   };
 
@@ -142,6 +153,8 @@ export function renderSetup(profileId, mod) {
     b.addEventListener('click', () => { s.turnaround = b.dataset.turn === 'on'; refresh(); }));
   app.querySelectorAll('[data-order]').forEach((b) =>
     b.addEventListener('click', () => { s.learnOrder = b.dataset.order; refresh(); }));
+  app.querySelectorAll('[data-answer]').forEach((b) =>
+    b.addEventListener('click', () => { s.answer = b.dataset.answer; refresh(); }));
 
   app.querySelectorAll('[data-mode]').forEach((b) =>
     b.addEventListener('click', () => { s.mode = b.dataset.mode; refresh(); }));
